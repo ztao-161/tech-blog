@@ -3,7 +3,6 @@ title: 智能指针与引用计数：shared_ptr 的线程安全边界
 categories: C++
 cover: /img/covers/cpp-shared-ptr.svg
 tags:
-  - 智能指针
   - 内存管理
   - 并发
   - 面试

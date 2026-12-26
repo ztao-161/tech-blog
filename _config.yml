@@ -3,20 +3,20 @@
 
 # ---------------- 站点信息 ----------------
 title: 向上生长
-subtitle: 日拱一卒，功不唐捐 · C++ / Qt / Android 图形 · 工程心得与好文转载
+subtitle: 日拱一卒，功不唐捐 · C++ / Qt / Python / Android / Linux / 面试
 nickname: 砺码行者
 description: 一位 C++ / Android 图形工程师的个人博客：记录 C++、操作系统、Qt、Android 与图形渲染的学习心得与实战踩坑，并转载、导读值得一读的好文章。
-keywords: C++,Qt,Android,操作系统,Binder,图形渲染,Java,面试,学习笔记
+keywords: C++,Qt,Python,Android,Linux,操作系统,Binder,图形渲染,Java,面试,学习笔记
 author: 砺码行者
 language: zh-CN
 timezone: Asia/Shanghai
 
-# ---------------- 网址（部署前改成你自己的） ----------------
-# 当前仅本地预览，先写预览地址，避免文章版权块 / RSS / sitemap 里出现示例域名
-# GitHub Pages: https://<你的用户名>.github.io
-url: http://localhost:4000
-# 若绑定自定义域名（如 https://blog.example.cn），把下面这行注释打开并替换
-# root: /
+# ---------------- 网址 ----------------
+# 通过 GitHub Pages 发布：https://ztao-161.github.io/tech-blog/
+# 仓库是项目页（仓库名不是 ztao-161.github.io），站点位于 /tech-blog/ 子路径下，root 必须与仓库名保持一致。
+# 本地预览地址随之变为 http://localhost:4000/tech-blog/
+url: https://ztao-161.github.io/tech-blog
+root: /tech-blog/
 
 # ---------------- 归档 ----------------
 # 文章总览单页展示全部文章（Hexo 默认每页 10 篇，文章会被拆成多页）
@@ -45,17 +45,13 @@ category_map:
   图形: graphics
   Graphics: graphics
   经验随笔: notes
-# 标签 slug：已与分类重名或已合并的标签（C++ / 操作系统 / Qt / Android / 图形 / 多线程 等）不再使用，映射一并移除
+# 标签 slug：已与分类重名或已合并的标签不再使用，映射一并移除
 tag_map:
   面试: interview
-  智能指针: smart-pointer
   内存管理: memory-management
   并发: concurrency
-  进程线程: process-thread
   信号槽: signals-slots
-  Binder: binder
   IPC: ipc
-  设计模式: design-patterns
   转载: repost
   IO多路复用: io-multiplexing
   epoll: epoll

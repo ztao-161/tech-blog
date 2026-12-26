@@ -4,8 +4,6 @@ categories: Android
 cover: /img/covers/java-memory-gc.svg
 tags:
   - Java
-  - JVM
-  - GC
   - 内存管理
   - 面试
 series: 从 C++ 视角理解 Java

@@ -4,10 +4,7 @@ categories: 图形
 cover: /img/covers/pixel-to-screen.svg
 tags:
   - SurfaceFlinger
-  - HWC
-  - Choreographer
   - BufferQueue
-  - VSync
 series: Android 框架与图形
 interview: true
 difficulty: 3

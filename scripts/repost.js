@@ -68,8 +68,9 @@ hexo.extend.tag.register('repost', function (args) {
 // 「转载精选」不再是独立分类：导读文章按主题归入所属分类，用「转载」标签和声明横幅区分来源。
 // epoll-io-uring-guide.md 的源文件暂时不允许修改，这里在构建期把它的分类改到「操作系统」；
 // 该文件解禁后请直接改 front-matter 并删除这段映射。
+// 同样直接读 Post 模型而不是 hexo.locals（构建期过滤器执行时 locals 可能是过期缓存，全新构建会导致归类不生效）
 hexo.extend.filter.register('before_generate', () => {
-  const posts = hexo.locals.get('posts').toArray()
+  const posts = hexo.model('Post').find({}).toArray()
 
   const jobs = posts
     .filter((post) => post.categories.toArray().some((cat) => cat.name === '转载精选'))

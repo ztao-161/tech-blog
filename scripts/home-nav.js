@@ -169,7 +169,7 @@ function buildHeroSubtitle() {
   return `
 <div id="site-subtitle" class="hero-subtitle" aria-label="站点口号">
   <span class="hero-slogan">日拱一卒，功不唐捐</span>
-  <span class="hero-focus">C++ / Qt / Android 图形 · 工程心得与好文转载</span>
+  <span class="hero-focus">C++ / Qt / Python / Android / Linux / 面试</span>
 </div>`
 }
 
@@ -1058,4 +1058,28 @@ hexo.extend.filter.register(
     })
   },
   100
+)
+
+/* ============================================================
+   子路径部署支持
+   ============================================================ */
+
+// 站点部署在子路径（GitHub Pages 的 /tech-blog/）时，给输出 HTML 里写死的根路径补上站点根前缀。
+// 主题配置注入、构建脚本和文章正文里大量链接是以 / 开头写死的（/css/…、/categories/…），
+// 主题的 url_for 管不到它们；已经带前缀的地址、站外地址（https://…、//cdn…）保持不变。
+const SITE_ROOT = String(hexo.config?.root || '/')
+
+hexo.extend.filter.register(
+  'after_render:html',
+  (data) => {
+    if (SITE_ROOT === '/' || typeof data !== 'string') return data
+    // 去掉首尾斜杠后的根前缀（如 tech-blog），用于识别已经处理过的地址
+    const rootName = escapeRegExp(SITE_ROOT.replace(/^\/|\/$/g, ''))
+    const attrRe = new RegExp(`\\b(href|src|data-lazy-src)="/(?!(?:${rootName}/|/))`, 'g')
+    const urlRe = new RegExp(`url\\((['"]?)/(?!${rootName}/)`, 'g')
+    return data
+      .replace(attrRe, (match, attr) => `${attr}="${SITE_ROOT}`)
+      .replace(urlRe, (match, quote) => `url(${quote}${SITE_ROOT}`)
+  },
+  20
 )

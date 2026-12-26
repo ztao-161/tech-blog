@@ -53,12 +53,11 @@ mermaid:
     dark: dark
 
 # ---------------- 访问统计（不蒜子） ----------------
-# 上线前全部关闭：本地预览阶段的「浏览量：9」只会放大小站感。
-# 正式上线后把对应项改回 true 即可恢复（文章浏览量 / 全站访客数 / 全站访问量）。
+# 文章页显示浏览量；「全站访客数 / 访问量」显示在侧栏「网站资讯」卡里，该卡目前关闭，所以两项暂不开。
 busuanzi:
   site_uv: false
   site_pv: false
-  page_pv: false
+  page_pv: true
 
 # ---------------- 文章元信息 ----------------
 post_meta:
@@ -110,10 +109,9 @@ aside:
     enable: true
     limit: 30
     color: false
-  # 「归档」「网站资讯」两张卡在文章量还很少时只是在重复列表与统计数字，上线前不显示；
-  # 后续文章多起来需要时把 enable 改回 true 即可
+  # 「网站资讯」卡在文章量还很少时只是在重复统计数字，暂不显示；需要时把 enable 改为 true
   card_archives:
-    enable: false
+    enable: true
     type: monthly
     format: MMMM YYYY
     order: -1
@@ -280,15 +278,12 @@ noticeOutdate:
   message_prev: 距离上次更新已有
   message_next: 天，部分内容可能已经过时，请结合官方文档酌情参考。
 
-# ---------------- 分享（上线前关闭） ----------------
-# 主题默认加载 share.js 并显示 Facebook / X / 微信 / 微博 / QQ 图标，本地预览阶段只是占位。
-# 上线后如需恢复，把 use 改为 sharejs（或 addtoany）即可：
-# share:
-#   use: sharejs
-#   sharejs:
-#     sites: wechat,weibo,qq
+# ---------------- 分享 ----------------
+# 使用 share.js，图标由主题默认提供；想只保留国内平台可把 sites 改为 wechat,weibo,qq
 share:
-  use: ''
+  use: sharejs
+  sharejs:
+    sites: facebook,x,wechat,weibo,qq
 
 # ---------------- 评论（默认关闭；选定 Twikoo/Giscus/Waline 后在此开启） ----------------
 # 文档: https://butterfly.js.org/posts/4c8f0c31/
@@ -349,12 +344,12 @@ lazyload:
 # ---------------- pjax：站内链接无刷新切换（点击文章不再打开新页面） ----------------
 pjax:
   enable: true
-  # 以下页面不经过 pjax：独立预览壳与非 HTML 输出
+  # 以下页面不经过 pjax：独立预览壳与非 HTML 输出（路径需带上 _config.yml 里的 root 前缀）
   exclude:
-    - /mobile-preview.html
-    - /atom.xml
-    - /search.xml
-    - /404.html
+    - /tech-blog/mobile-preview.html
+    - /tech-blog/atom.xml
+    - /tech-blog/search.xml
+    - /tech-blog/404.html
 
 CDN:
   option:

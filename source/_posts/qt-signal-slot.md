@@ -4,8 +4,6 @@ categories: Qt
 cover: /img/covers/qt-signal-slot.svg
 tags:
   - 信号槽
-  - moc
-  - 设计模式
   - 并发
   - 面试
 series: Qt 机制与渲染

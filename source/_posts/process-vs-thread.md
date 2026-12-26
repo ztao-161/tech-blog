@@ -3,7 +3,6 @@ title: 进程与线程的区别，以及进程间通信（IPC）方式全景
 categories: 操作系统
 cover: /img/covers/process-vs-thread.svg
 tags:
-  - 进程线程
   - IPC
   - 面试
   - 并发

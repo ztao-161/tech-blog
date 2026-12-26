@@ -3,7 +3,6 @@ title: Android Binder 原理：为什么是“一次拷贝”，ServiceManager �
 categories: Android
 cover: /img/covers/binder-one-copy.svg
 tags:
-  - Binder
   - IPC
   - 面试
 series: Android 框架与图形
