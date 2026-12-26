@@ -1,0 +1,204 @@
+---
+layout: false
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>向上生长 · 移动端预览</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: radial-gradient(1200px 600px at 20% -10%, #1e293b 0%, #0b1220 55%, #070d18 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 22px 16px 40px;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #cbd5e1;
+    font-size: 13px;
+    width: 100%;
+    max-width: 420px;
+    justify-content: space-between;
+  }
+  .bar .title { font-weight: 600; letter-spacing: .04em; color: #e2e8f0; }
+  .bar .controls { display: flex; gap: 8px; }
+  .bar button {
+    appearance: none;
+    border: 1px solid rgba(148, 163, 184, .35);
+    background: rgba(15, 23, 42, .7);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s ease;
+  }
+  .bar button:hover { border-color: #38bdf8; color: #7dd3fc; }
+  .bar button.active { background: #0ea5e9; border-color: #0ea5e9; color: #04121f; font-weight: 600; }
+  .stage {
+    position: relative;
+    width: 414px;
+    max-width: 100%;
+    height: min(844px, calc(100vh - 110px));
+    min-height: 560px;
+    border-radius: 42px;
+    background: #0f172a;
+    padding: 12px;
+    box-shadow:
+      0 0 0 2px #1f2937,
+      0 0 0 10px #0b1220,
+      0 40px 90px -20px rgba(0, 0, 0, .75);
+    overflow: hidden;
+  }
+  .stage::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 26px;
+    background: #0b1220;
+    border-radius: 0 0 16px 16px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 32px;
+    background: #fff;
+    display: block;
+  }
+  @media (max-width: 430px) {
+    body { padding: 0; gap: 0; }
+    .bar { display: none; }
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      min-height: 0;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+    }
+    .stage::before { display: none; }
+    iframe { border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="title">向上生长 · 390px 移动端预览</span>
+    <span class="controls">
+      <button id="btn-light" type="button">浅色</button>
+      <button id="btn-dark" type="button">深色</button>
+      <button id="btn-reload" type="button">刷新</button>
+    </span>
+  </div>
+  <div class="stage">
+    <iframe id="frame" title="mobile preview" src="about:blank"></iframe>
+  </div>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var src = params.get('src') || '/';
+  // 显式 theme 参数优先；未传参时沿用站点已有主题偏好，避免打开预览壳就重置为浅色
+  var storedTheme = null;
+  try {
+    var raw = localStorage.getItem('theme');
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      storedTheme = parsed && parsed.value === 'dark' ? 'dark'
+        : (parsed && parsed.value === 'light' ? 'light' : null);
+    }
+  } catch (e) {}
+  var themeParam = params.get('theme');
+  var theme = themeParam === 'dark' ? 'dark'
+    : themeParam === 'light' ? 'light'
+    : (storedTheme || 'light');
+  var width = Math.max(320, Math.min(430, parseInt(params.get('w') || '390', 10) || 390));
+  var frame = document.getElementById('frame');
+
+  var stage = document.querySelector('.stage');
+  if (stage) stage.style.width = (width + 24) + 'px';
+  var titleEl = document.querySelector('.bar .title');
+  if (titleEl) titleEl.textContent = '向上生长 · ' + width + 'px 移动端预览';
+
+  function applyTheme(t) {
+    theme = t;
+    try {
+      localStorage.setItem('theme', JSON.stringify({ value: t }));
+    } catch (e) {}
+    document.getElementById('btn-light').classList.toggle('active', t === 'light');
+    document.getElementById('btn-dark').classList.toggle('active', t === 'dark');
+  }
+
+  function load() {
+    applyTheme(theme);
+    frame.src = src;
+  }
+
+  // 预览壳内隐藏桌面式滚动条，模拟真机悬浮滚动条，避免白条影响截图
+  function syncThemeButtons(doc) {
+    var t = doc.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    document.getElementById('btn-light').classList.toggle('active', t === 'light');
+    document.getElementById('btn-dark').classList.toggle('active', t === 'dark');
+  }
+
+  function safeReload() {
+    try {
+      if (frame.contentWindow) frame.contentWindow.location.reload();
+    } catch (e) { /* 跨域 src 无法访问时静默忽略 */ }
+  }
+
+  frame.addEventListener('load', function () {
+    try {
+      var doc = frame.contentDocument;
+      if (!doc) return;
+      // 刷新或 iframe 内部导航后，主动对齐外壳按钮高亮
+      syncThemeButtons(doc);
+      var style = doc.createElement('style');
+      style.textContent = 'html{-ms-overflow-style:none;scrollbar-width:none}::-webkit-scrollbar{width:0!important;height:0!important}';
+      (doc.head || doc.documentElement).appendChild(style);
+      // iframe 内点击导航主题按钮后，同步外壳的浅色/深色高亮
+      var toggle = doc.getElementById('nav-theme-toggle');
+      if (toggle && !toggle.__shellSynced) {
+        toggle.__shellSynced = true;
+        toggle.addEventListener('click', function () {
+          setTimeout(function () { syncThemeButtons(doc); }, 80);
+        });
+      }
+    } catch (e) {}
+  });
+
+  document.getElementById('btn-light').addEventListener('click', function () {
+    applyTheme('light');
+    safeReload();
+  });
+  document.getElementById('btn-dark').addEventListener('click', function () {
+    applyTheme('dark');
+    safeReload();
+  });
+  document.getElementById('btn-reload').addEventListener('click', function () {
+    safeReload();
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

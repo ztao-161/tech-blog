@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#bf9efa"/>
+      <stop offset="1" stop-color="#a16ef2"/>
+    </linearGradient>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0 H0 V56" fill="none" stroke="#250a57" stroke-width="1" opacity=".12"/>
+    </pattern>
+    <radialGradient id="glow" cx=".82" cy=".42" r=".55">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#grid)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <g fill="none" stroke="#250a57" stroke-linecap="round">
+    <path d="M-40 520 C 260 400, 420 640, 700 540 S 1080 420, 1260 520" stroke-width="3" opacity=".24"/>
+    <path d="M-40 140 C 240 240, 460 60, 760 170 S 1080 280, 1260 160" stroke-width="2" opacity=".16"/>
+  </g>
+  <circle cx="300" cy="520" r="7" fill="#660af5" opacity=".50"/>
+  <circle cx="700" cy="540" r="9" fill="#660af5" opacity=".42"/>
+  <circle cx="980" cy="150" r="6" fill="#660af5" opacity=".38"/>
+
+  
+    <g fill="none" stroke="#250a57" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="792" y="250" width="130" height="120" rx="12" stroke-width="7" opacity=".9"/>
+      <g fill="#250a57" stroke="none" opacity=".85">
+        <rect x="812" y="270" width="18" height="18" rx="4"/>
+        <rect x="842" y="270" width="18" height="18" rx="4" opacity=".6"/>
+        <rect x="872" y="270" width="18" height="18" rx="4"/>
+        <rect x="812" y="300" width="18" height="18" rx="4" opacity=".6"/>
+        <rect x="842" y="300" width="18" height="18" rx="4"/>
+        <rect x="872" y="300" width="18" height="18" rx="4" opacity=".6"/>
+      </g>
+      <path d="M940 310 h46 M972 290 l24 20 -24 20" stroke-width="8"/>
+      <rect x="1012" y="250" width="120" height="120" rx="14" stroke-width="7" opacity=".9"/>
+      <path d="M1040 330 l22 20 40 -44" stroke-width="8" opacity=".95"/>
+    </g>
+
+
+  <g transform="translate(25.6 55.5) scale(1.18)">
+  <g>
+    <rect x="80" y="112" width="193.92" height="52" rx="26" fill="#250a57" opacity=".12"/>
+    <text x="108" y="148" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="28" font-weight="600" fill="#250a57" letter-spacing="2">Graphics</text>
+  </g>
+
+  <rect x="80" y="318" width="72" height="8" rx="4" fill="#660af5" opacity="1"/>
+  <text x="80" y="300" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="82" font-weight="800" fill="#250a57" letter-spacing="1">像素上屏</text>
+  <text x="80" y="366" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="30" font-weight="500" fill="#250a57" opacity=".82">Choreographer · BufferQueue · HWC</text>
+
+  </g>
+</svg>

@@ -1,0 +1,362 @@
+# Butterfly 主题覆盖配置（只写需要自定义的项）
+# 完整默认配置见 node_modules/hexo-theme-butterfly/_config.yml
+
+# ---------------- 导航栏 ----------------
+nav:
+  fixed: true
+  logo: /img/logo.svg
+  display_title: true
+  display_post_title: true
+
+menu:
+  首页: / || fas fa-home
+  分类 || fas fa-layer-group:
+    全部分类: /categories/ || fas fa-folder-open
+    C++: /categories/cpp/ || fas fa-code
+    操作系统: /categories/os/ || fas fa-microchip
+    Qt: /categories/qt/ || fas fa-desktop
+    Android: /categories/android/ || fab fa-android
+    图形: /categories/graphics/ || fas fa-paint-brush
+    经验随笔: /categories/notes/ || fas fa-pen-nib
+  文章 || fas fa-newspaper:
+    文章总览: /archives/ || fas fa-archive
+    标签: /tags/ || fas fa-tags
+    专栏: /series/ || fas fa-book-open
+  关于: /about/ || fas fa-user
+
+# ---------------- 本地搜索 ----------------
+search:
+  use: local_search
+  placeholder: 搜索文章，如 Binder / 信号槽 / 内存泄漏…
+  local_search:
+    preload: true
+    top_n_per_article: 1
+    unescape: false
+    pagination:
+      enable: true
+      hitsPerPage: 8
+
+# ---------------- 系列（文章 front-matter 中的 series 字段会自动聚合成侧边栏系列卡） ----------------
+series:
+  enable: true
+  orderBy: date
+  order: 1
+  number: true
+
+# ---------------- Mermaid 图表（时序图/流程图等，构建时渲染） ----------------
+mermaid:
+  enable: true
+  # 文章中请使用 {% mermaid %}...{% endmermaid %} 标签（兼容 Hexo 内置高亮）
+  code_write: false
+  theme:
+    light: default
+    dark: dark
+
+# ---------------- 访问统计（不蒜子） ----------------
+# 上线前全部关闭：本地预览阶段的「浏览量：9」只会放大小站感。
+# 正式上线后把对应项改回 true 即可恢复（文章浏览量 / 全站访客数 / 全站访问量）。
+busuanzi:
+  site_uv: false
+  site_pv: false
+  page_pv: false
+
+# ---------------- 文章元信息 ----------------
+post_meta:
+  page:
+    date_type: both
+    date_format: date
+    categories: true
+    tags: true
+    label: true
+  post:
+    date_type: both
+    date_format: date
+    categories: true
+    tags: true
+    label: true
+
+# ---------------- 侧边栏（Butterfly 5.7.3 结构） ----------------
+aside:
+  enable: true
+  hide: false
+  button: true
+  mobile: true
+  position: right
+  display:
+    archive: true
+    tag: true
+    category: true
+  card_author:
+    enable: true
+    description: C++ / Android 图形 / 音视频编解码工程师。日拱一卒，记录工程心得，收藏值得一读的好文章。
+    # 按钮指向站内「关于」页；有真实 GitHub 等主页后可再改为外部链接
+    button:
+      enable: true
+      icon: fas fa-user
+      text: 关于我
+      link: /about/
+  card_announcement:
+    enable: true
+    content: 这里记录工程心得与实战踩坑，也转载、导读读到的好文章。欢迎订阅 RSS 一起交流。
+  card_recent_post:
+    enable: true
+    limit: 5
+    sort: date
+  card_categories:
+    enable: true
+    limit: 8
+    expand: none
+  card_tags:
+    enable: true
+    limit: 30
+    color: false
+  # 「归档」「网站资讯」两张卡在文章量还很少时只是在重复列表与统计数字，上线前不显示；
+  # 后续文章多起来需要时把 enable 改回 true 即可
+  card_archives:
+    enable: false
+    type: monthly
+    format: MMMM YYYY
+    order: -1
+    limit: 8
+  card_webinfo:
+    enable: false
+    post_count: true
+    last_push_date: true
+    runtime_date:
+
+# ---------------- 品牌资源 ----------------
+favicon: /img/favicon.svg
+avatar:
+  img: /img/avatar.svg
+  effect: false
+default_top_img: /img/banner.svg
+
+# ---------------- 列表封面 ----------------
+# 首页使用大封面卡片；文章总览与分类 / 标签详情页为紧凑列表（左侧缩略图）
+cover:
+  index_enable: true
+  aside_enable: true
+  archives_enable: true
+
+# ---------------- 主题色（专业科技蓝） ----------------
+theme_color:
+  enable: true
+  main: "#2563eb"
+  paginator: "#0891b2"
+  button_hover: "#1d4ed8"
+  text_selection: "#2563eb"
+  link_color: "#2563eb"
+  meta_color: "#64748b"
+  hr_color: "#e2e8f0"
+  code_foreground: "#1d4ed8"
+  code_background: "#eef2f8"
+  blockquote_padding_color: "#2563eb"
+  blockquote_background_color: "#2563eb"
+  scrollbar_color: "#94a3b8"
+  meta_theme_color_light: "#ffffff"
+  meta_theme_color_dark: "#0b1220"
+  # 目录当前项：跟随主题蓝（主题默认为薄荷绿，白字对比度不足）
+  toc_color: "#2563eb"
+
+# 右下角齿轮按钮不做常驻旋转，减少视觉干扰
+rightside_config_animation: false
+
+# ---------------- 字体（系统字体栈，国内访问稳定） ----------------
+font:
+  global_font_size: "16px"
+  code_font_size: "14px"
+  font_family: "-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Hiragino Sans GB, Microsoft YaHei, Helvetica Neue, Helvetica, Arial, sans-serif"
+  code_font_family: "JetBrains Mono, Fira Code, SFMono-Regular, Consolas, Liberation Mono, Menlo, monospace"
+
+# ---------------- 注入自定义样式 ----------------
+inject:
+  head:
+    - <link rel="stylesheet" href="/css/custom.css?v=20261228m">
+  bottom:
+    - |
+      <script>
+      (function () {
+        function mountThemeToggle() {
+          var nav = document.querySelector('#nav');
+          if (!nav || nav.querySelector('#nav-theme-toggle')) return;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = 'nav-theme-toggle';
+          btn.className = 'site-page nav-theme-toggle';
+          btn.title = '切换深色 / 浅色';
+          btn.setAttribute('aria-label', '切换深色或浅色模式');
+          btn.innerHTML = '<i class="fas fa-moon icon-moon"></i><i class="fas fa-sun icon-sun"></i>';
+          btn.addEventListener('click', function () {
+            var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            var host = document.querySelector('#darkmode');
+            if (host) { host.click(); }
+            else {
+              var next = dark ? 'light' : 'dark';
+              document.documentElement.setAttribute('data-theme', next);
+              try { localStorage.setItem('theme', JSON.stringify({ value: next })); } catch (e) {}
+            }
+          });
+          // 插到快捷导航入口之前，保持「搜索 · 随机一文 · 主题 · 快捷导航」的顶栏顺序
+          var quick = nav.querySelector('#nav-quick-toggle');
+          if (quick) { nav.insertBefore(btn, quick); } else { nav.appendChild(btn); }
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', mountThemeToggle);
+        } else { mountThemeToggle(); }
+        document.addEventListener('pjax:complete', mountThemeToggle);
+        window.addEventListener('load', mountThemeToggle);
+
+        // 代码块语言标签：Hexo 输出缩写，规范为展示名（工具栏由主题 JS 客户端生成）
+        var LANG_MAP = {
+          CPP: 'C++', CXX: 'C++',
+          JS: 'JavaScript', JAVASCRIPT: 'JavaScript',
+          TS: 'TypeScript', TYPESCRIPT: 'TypeScript',
+          PY: 'Python', PYTHON: 'Python',
+          SH: 'Shell', BASH: 'Shell', SHELL: 'Shell',
+          KOTLIN: 'Kotlin', JAVA: 'Java', GO: 'Go',
+          RUST: 'Rust', C: 'C', TEXT: 'TEXT', PLAINTEXT: 'TEXT'
+        };
+        function normalizeCodeLangs(root) {
+          (root || document).querySelectorAll('.code-lang').forEach(function (el) {
+            var key = (el.textContent || '').trim().toUpperCase();
+            var mapped = LANG_MAP[key];
+            // 仅在需要变化时写入，避免同值 textContent 触发 MutationObserver 自循环
+            if (mapped && el.textContent.trim() !== mapped) el.textContent = mapped;
+          });
+        }
+        var langTimer = null;
+        function scheduleNormalize() {
+          clearTimeout(langTimer);
+          langTimer = setTimeout(function () { normalizeCodeLangs(); }, 120);
+        }
+        normalizeCodeLangs();
+        document.addEventListener('pjax:complete', function () {
+          setTimeout(normalizeCodeLangs, 300);
+        });
+        try {
+          new MutationObserver(scheduleNormalize).observe(document.body, {
+            childList: true,
+            subtree: true
+          });
+        } catch (e) {}
+      })();
+      </script>
+    - <script src="/js/nav-extras.js?v=20261228j"></script>
+
+# ---------------- 首页副标题（由 home-nav.js 注入稳定静态口号） ----------------
+subtitle:
+  enable: false
+
+# ---------------- 分类/标签详情页：归档式紧凑列表（home-nav.js 会在列表上方补全部分类/标签） ----------------
+category_ui: default
+tag_ui: default
+
+# ---------------- 作者卡片 ----------------
+author: 砺码行者
+
+# ---------------- 公告 ----------------
+announcement: 日拱一卒，功不唐捐。
+
+# ---------------- 字数与阅读时长 ----------------
+wordcount:
+  enable: true
+  post_wordcount: true
+  min2read: true
+  total_wordcount: true
+
+# ---------------- 目录 ----------------
+# 文章标题已手写序号，关闭主题自动编号，避免目录出现“1. 1.”双重编号
+toc:
+  post: true
+  page: false
+  number: false
+
+# ---------------- 过期内容提醒（超过一年的技术文章给出提示） ----------------
+noticeOutdate:
+  enable: true
+  style: flat
+  limit_day: 365
+  position: top
+  message_prev: 距离上次更新已有
+  message_next: 天，部分内容可能已经过时，请结合官方文档酌情参考。
+
+# ---------------- 分享（上线前关闭） ----------------
+# 主题默认加载 share.js 并显示 Facebook / X / 微信 / 微博 / QQ 图标，本地预览阶段只是占位。
+# 上线后如需恢复，把 use 改为 sharejs（或 addtoany）即可：
+# share:
+#   use: sharejs
+#   sharejs:
+#     sites: wechat,weibo,qq
+share:
+  use: ''
+
+# ---------------- 评论（默认关闭；选定 Twikoo/Giscus/Waline 后在此开启） ----------------
+# 文档: https://butterfly.js.org/posts/4c8f0c31/
+comment:
+  use:
+
+# ---------------- 页脚 ----------------
+# 主题读取的是 footer.owner.since（写在此前的顶层 since 不生效，页脚曾显示 2025 起）
+footer:
+  owner:
+    enable: true
+    since: 2026
+
+# ---------------- 社交链接（按需填写） ----------------
+# 格式：图标: 链接 || 名称 || 颜色。GitHub / 邮箱此前是示例地址，已移除；
+# 填好真实地址后取消下面两行注释即可恢复图标。
+# Github 不指定颜色，跟随主题文字色，暗色模式下才不会隐身
+social:
+  # fab fa-github: https://github.com/你的用户名 || Github
+  # fas fa-envelope: mailto:你的邮箱 || Email || '#4a7dbe'
+  fas fa-rss: /atom.xml || RSS || '#f26522'
+
+# ---------------- 原创版权声明（文章页底部：作者 / 链接 / 版权声明） ----------------
+# 作者名链接到站内「关于」页，避免指向占位域名。
+# 转载文章在 front-matter 用 copyright_author / copyright_author_href / copyright_url / copyright_info 覆盖。
+post_copyright:
+  enable: true
+  decode: false
+  author_href: /about/
+  license: CC BY-NC-SA 4.0
+  license_url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+# ---------------- 分享卡片（Open Graph） ----------------
+# 分享到社交平台时使用的标题 / 摘要 / 配图，采用大图卡片。
+# 多数平台不支持 SVG 配图：og:image / twitter:image 指向 .svg 时，
+# 由 scripts/seo.js 回退为位图 /img/og-default.png
+Open_Graph_meta:
+  enable: true
+  option:
+    twitter_card: summary_large_image
+
+# ---------------- 代码块（参考站浅色清爽主题） ----------------
+code_blocks:
+  theme: light
+  macStyle: true
+  copy: true
+  language: true
+  word_wrap: false
+
+# ---------------- 图片灯箱 ----------------
+lightbox: fancybox
+
+# ---------------- 懒加载 ----------------
+lazyload:
+  enable: true
+  field: site
+
+# ---------------- pjax：站内链接无刷新切换（点击文章不再打开新页面） ----------------
+pjax:
+  enable: true
+  # 以下页面不经过 pjax：独立预览壳与非 HTML 输出
+  exclude:
+    - /mobile-preview.html
+    - /atom.xml
+    - /search.xml
+    - /404.html
+
+CDN:
+  option:
+    # pjax 库本地化（source/js/pjax.min.js，MoOx/pjax 0.2.8），不依赖第三方 CDN
+    pjax: /js/pjax.min.js

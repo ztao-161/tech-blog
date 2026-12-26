@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9ed5fa"/>
+      <stop offset="1" stop-color="#6ec3f2"/>
+    </linearGradient>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0 H0 V56" fill="none" stroke="#0a3857" stroke-width="1" opacity=".12"/>
+    </pattern>
+    <radialGradient id="glow" cx=".82" cy=".42" r=".55">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#grid)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <g fill="none" stroke="#0a3857" stroke-linecap="round">
+    <path d="M-40 520 C 260 400, 420 640, 700 540 S 1080 420, 1260 520" stroke-width="3" opacity=".24"/>
+    <path d="M-40 140 C 240 240, 460 60, 760 170 S 1080 280, 1260 160" stroke-width="2" opacity=".16"/>
+  </g>
+  <circle cx="300" cy="520" r="7" fill="#0aa2f5" opacity=".50"/>
+  <circle cx="700" cy="540" r="9" fill="#0aa2f5" opacity=".42"/>
+  <circle cx="980" cy="150" r="6" fill="#0aa2f5" opacity=".38"/>
+
+  
+    <g fill="none" stroke="#0a3857" stroke-linecap="round">
+      <path d="M800 250 H1080" stroke-width="7" opacity=".82"/>
+      <path d="M800 330 H1080" stroke-width="7" opacity=".55"/>
+      <path d="M800 410 H1080" stroke-width="7" opacity=".82"/>
+      <circle cx="850" cy="250" r="13" fill="#0a3857" stroke="none"/>
+      <circle cx="1010" cy="330" r="13" fill="#0a3857" stroke="none"/>
+      <circle cx="930" cy="410" r="13" fill="#0a3857" stroke="none"/>
+      <path d="M850 263 C850 310, 930 285, 1010 317" stroke-width="5" opacity=".7"/>
+      <path d="M1010 343 C1010 390, 930 380, 930 397" stroke-width="5" opacity=".45"/>
+    </g>
+
+
+  <g transform="translate(25.6 55.5) scale(1.18)">
+  <g>
+    <rect x="80" y="112" width="96.47999999999999" height="52" rx="26" fill="#0a3857" opacity=".12"/>
+    <text x="108" y="148" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="28" font-weight="600" fill="#0a3857" letter-spacing="2">Qt</text>
+  </g>
+
+  <rect x="80" y="318" width="72" height="8" rx="4" fill="#0aa2f5" opacity="1"/>
+  <text x="80" y="300" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="82" font-weight="800" fill="#0a3857" letter-spacing="1">线程亲和性</text>
+  <text x="80" y="366" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="30" font-weight="500" fill="#0a3857" opacity=".82">QObject · 队列连接 · 事件分发</text>
+
+  </g>
+</svg>

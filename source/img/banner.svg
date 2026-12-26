@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1428"/>
+      <stop offset="0.5" stop-color="#102a56"/>
+      <stop offset="1" stop-color="#0b4f6c"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.82" cy="0.18" r="0.65">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.12" cy="0.9" r="0.6">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#93c5fd" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="bracket" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67e8f9" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#60a5fa" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="520" fill="url(#bg)"/>
+  <rect width="1600" height="520" fill="url(#grid)"/>
+  <rect width="1600" height="520" fill="url(#glow1)"/>
+  <rect width="1600" height="520" fill="url(#glow2)"/>
+
+  <!-- 右侧大型代码符号 -->
+  <g transform="translate(1180,90)" fill="none" stroke="url(#bracket)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 40 L30 150 L120 260"/>
+    <path d="M300 40 L390 150 L300 260"/>
+    <path d="M232 20 L188 280" stroke-width="11"/>
+  </g>
+
+  <!-- 节点与连线：象征 IPC / 渲染链路 -->
+  <g stroke="#7dd3fc" stroke-opacity="0.35" stroke-width="2" fill="none">
+    <path d="M120 120 C 360 60, 480 300, 720 250 S 1080 120, 1260 180"/>
+    <path d="M180 420 C 420 360, 560 470, 820 420 S 1180 330, 1420 380"/>
+  </g>
+  <g fill="#67e8f9">
+    <circle cx="120" cy="120" r="6" opacity="0.85"/>
+    <circle cx="720" cy="250" r="5" opacity="0.7"/>
+    <circle cx="1260" cy="180" r="7" opacity="0.9"/>
+    <circle cx="180" cy="420" r="5" opacity="0.7"/>
+    <circle cx="820" cy="420" r="6" opacity="0.8"/>
+    <circle cx="1420" cy="380" r="5" opacity="0.75"/>
+  </g>
+
+  <!-- 底部渐变过渡，保证与内容衔接 -->
+  <rect x="0" y="430" width="1600" height="90" fill="#0a1428" opacity="0.25"/>
+</svg>

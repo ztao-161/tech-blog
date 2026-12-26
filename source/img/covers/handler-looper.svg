@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9efae3"/>
+      <stop offset="1" stop-color="#6ef2cd"/>
+    </linearGradient>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0 H0 V56" fill="none" stroke="#0a5744" stroke-width="1" opacity=".12"/>
+    </pattern>
+    <radialGradient id="glow" cx=".82" cy=".42" r=".55">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#grid)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+
+  <g fill="none" stroke="#0a5744" stroke-linecap="round">
+    <path d="M-40 520 C 260 400, 420 640, 700 540 S 1080 420, 1260 520" stroke-width="3" opacity=".24"/>
+    <path d="M-40 140 C 240 240, 460 60, 760 170 S 1080 280, 1260 160" stroke-width="2" opacity=".16"/>
+  </g>
+  <circle cx="300" cy="520" r="7" fill="#0af5b2" opacity=".50"/>
+  <circle cx="700" cy="540" r="9" fill="#0af5b2" opacity=".42"/>
+  <circle cx="980" cy="150" r="6" fill="#0af5b2" opacity=".38"/>
+
+  
+    <g fill="none" stroke="#0a5744" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="806" y="232" width="268" height="196" rx="20" stroke-width="8" opacity=".9"/>
+      <rect x="834" y="266" width="160" height="28" rx="14" fill="#0a5744" stroke="none" opacity=".82"/>
+      <rect x="834" y="314" width="208" height="24" rx="12" fill="#0a5744" stroke="none" opacity=".5"/>
+      <rect x="834" y="358" width="128" height="24" rx="12" fill="#0a5744" stroke="none" opacity=".35"/>
+      <circle cx="1044" cy="280" r="11" fill="#0a5744" stroke="none"/>
+      <path d="M940 428 v42 M912 452 l28 28 28 -28" stroke-width="8" opacity=".7"/>
+    </g>
+
+
+  <g transform="translate(25.6 55.5) scale(1.18)">
+  <g>
+    <rect x="80" y="112" width="177.67999999999998" height="52" rx="26" fill="#0a5744" opacity=".12"/>
+    <text x="108" y="148" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="28" font-weight="600" fill="#0a5744" letter-spacing="2">Android</text>
+  </g>
+
+  <rect x="80" y="318" width="72" height="8" rx="4" fill="#0af5b2" opacity="1"/>
+  <text x="80" y="300" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="82" font-weight="800" fill="#0a5744" letter-spacing="1">Handler 链路</text>
+  <text x="80" y="366" font-family="-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Arial,sans-serif" font-size="30" font-weight="500" fill="#0a5744" opacity=".82">Looper · MessageQueue · 同步屏障</text>
+
+  </g>
+</svg>
