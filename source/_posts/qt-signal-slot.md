@@ -306,9 +306,9 @@ int main(int argc, char *argv[])
 }
 ```
 
-`Q_DECLARE_METATYPE(Measurement)` 让 `QMetaType` 和 `QVariant` 知道如何构造、拷贝和析构这个类型，它要求类型完整，并提供默认构造、拷贝构造和析构。真正让排队连接在运行期能够拷贝参数的是 `qRegisterMetaType<Measurement>()`，官方文档要求在第一次建立连接前调用。只声明不注册，运行期找不到可用的元类型时，第一次排队投递会出现 `Cannot queue arguments of type 'Measurement'`，槽不会被调用。
+`Q_DECLARE_METATYPE(Measurement)` 让 `QMetaType` 和 `QVariant` 知道如何构造、拷贝和析构这个类型，它要求类型完整，并提供默认构造、拷贝构造和析构。`qRegisterMetaType<Measurement>("Measurement")` 把类型名和元类型关联起来，官方文档要求在第一次建立连接前调用。上面的例子使用函数指针写法，Qt 6 的排队连接拷贝参数时不需要类型名，所以即使去掉注册这一行也能正常工作；字符串写法配合显式 `Qt::QueuedConnection` 时，`connect` 按类型名查找元类型，未注册会输出 `QObject::connect: Cannot queue arguments of type 'Measurement'`，下一行是 `(Make sure 'Measurement' is registered using qRegisterMetaType().)`，连接返回无效句柄，槽不会被调用。
 
-Qt 6.5 起，`QMetaObject::invokeMethod` 的异步调用会自动注册参数类型；信号槽的排队连接仍按官方文档显式注册，尤其是需要兼容 Qt 6.5 之前的版本时。
+Qt 6.5 起，`QMetaObject::invokeMethod` 的异步调用会自动注册参数类型；信号槽的排队连接没有这一步，所以自定义类型仍按官方文档显式注册，让两种写法都能工作。
 
 ## 6. 线程亲和性：槽到底在哪个线程执行
 
@@ -361,7 +361,11 @@ int main(int argc, char *argv[])
     workerThread.wait();
     return result;
 }
+
+#include "main.moc"   // Worker 与 main 在同一个源文件，需要手动包含 moc 生成的代码
 ```
+
+末尾的 `#include "main.moc"` 不能省略：`Q_OBJECT` 类和 `main()` 放在同一个源文件时，AUTOMOC 不会自动编译这个类的 moc 结果，缺少这一行会直接报错 `contains a "Q_OBJECT" macro, but does not include "main.moc"`；把 `Worker` 拆到头文件里则不需要这一行。
 
 这个例子里，`progress` 的接收者是 `app`，属于主线程，所以 `AutoConnection` 在 worker 线程发射时选择排队；`done` 的接收者是 `workerThread`，这个 `QThread` 对象属于主线程，也排队到主线程执行 `quit`。`finished` 连接到 `deleteLater`，让 `Worker` 在自己的线程里清理。
 
@@ -369,7 +373,7 @@ int main(int argc, char *argv[])
 
 如果 `QTimer` 是在 worker 线程里创建的，它自然属于 worker 线程；从主线程启动时不要直接调用 `start()`，用排队连接或 `invokeMethod` 把启动动作送到定时器所属线程。
 
-`moveToThread` 的父子限制、`QThread` 对象归属等细节，见 [Qt 线程亲和性](/qt/qt-thread-affinity/)。界面对象只能在主线程访问；工作线程通过排队信号把数据交给主线程，不要直接操作 `QWidget`。
+`moveToThread` 的父子限制、`QThread` 对象归属等细节，见 [Qt 线程亲和性与 moveToThread](/qt/qt-thread-affinity/)。界面对象只能在主线程访问；工作线程通过排队信号把数据交给主线程，不要直接操作 `QWidget`。
 
 ## 7. 关键函数与参数
 
@@ -441,7 +445,7 @@ QCOMPARE(spy.count(), 1);
 
 学习信号槽的顺序应该从可观察的线程行为倒推到 moc 生成代码：先会写、会判断槽在哪个线程执行，再看 `moc_*.cpp`，收尾时用调试工具验证。
 
-先写一个 `Counter`，把两个对象连接起来，在槽里打印 `QThread::currentThread()` 和 `thread()`。接着把 `Worker` 移到 `QThread`，分别用同线程和跨线程连接观察输出。再打开构建目录里的 `moc_counter.cpp`，找到信号函数体、`qt_static_metacall` 和元数据表，和本文的简化代码对照。收尾时做一个故障练习：同线程使用 `BlockingQueuedConnection` 观察卡死，去掉 `qRegisterMetaType` 观察警告，用 `QSignalSpy` 写一个跨线程信号测试。
+先写一个 `Counter`，把两个对象连接起来，在槽里打印 `QThread::currentThread()` 和 `thread()`。接着把 `Worker` 移到 `QThread`，分别用同线程和跨线程连接观察输出。再打开构建目录里的 `moc_counter.cpp`，找到信号函数体、`qt_static_metacall` 和元数据表，和本文的简化代码对照。收尾时做一个故障练习：同线程使用 `BlockingQueuedConnection` 观察卡死，把连接改成字符串写法并去掉 `qRegisterMetaType` 观察警告，用 `QSignalSpy` 写一个跨线程信号测试。
 
 练习时把每次输出的线程指针和预期值放在一起看，先确认直接连接，再确认排队连接。如果输出和预期不一致，先检查接收者是否真的被移动、目标线程是否有事件循环，不要先怀疑 moc。
 
@@ -457,7 +461,7 @@ QCOMPARE(spy.count(), 1);
 
 下一步可以读：
 
-- [Qt 线程亲和性：moveToThread 后槽函数到底在哪个线程执行](/qt/qt-thread-affinity/)
+- [Qt 线程亲和性与 moveToThread](/qt/qt-thread-affinity/)
 - 下一篇：[《epoll 原理与事件循环》](/os/epoll-eventloop/)
 - [进程、线程与 IPC](/os/process-vs-thread/)
 

@@ -13,7 +13,7 @@ abbrlink: 53810
 date: 2026-12-25 16:00:00
 ---
 
-一次 `invalidate()` 到屏幕上的像素变化，中间要经过主线程遍历、RenderThread 绘制、BufferQueue 交接、SurfaceFlinger 合成和 HWC 送显几段，由两路 VSync 分别驱动。排查卡顿时要在这些环节之间判断「时间花在哪一段」，但很多资料把 View 绘制、GPU 绘制和系统合成混在一起讲，读完仍然分不清 `View.draw` 和 SurfaceFlinger 各自做了什么。这篇按一帧的行进顺序说明每一段的输入、输出和同步点，读完之后你可以对着 Perfetto 轨道说出每个 slice 属于哪一段，也能用 `dumpsys gfxinfo` 和 `dumpsys SurfaceFlinger` 区分掉帧是应用画得慢还是合成慢。前置知识是 Handler / Looper 的消息机制（可以先看[这篇](/android/handler-looper/)）和 OpenGL ES 的基本概念。文中函数以 Android 13 的 AOSP 源码为例，其他版本在细节上可能有出入。
+一次 `invalidate()` 到屏幕上的像素变化，中间要经过主线程遍历、RenderThread 绘制、BufferQueue 交接、SurfaceFlinger 合成和 HWC 送显几段，由两路 VSync 分别驱动。排查卡顿时要在这些环节之间判断「时间花在哪一段」，但很多资料把 View 绘制、GPU 绘制和系统合成混在一起讲，读完仍然分不清 `View.draw` 和 SurfaceFlinger 各自做了什么。这篇按一帧的行进顺序说明每一段的输入、输出和同步点，读完之后你可以对着 Perfetto 轨道说出每个 slice 属于哪一段，也能用 `dumpsys gfxinfo` 和 `dumpsys SurfaceFlinger` 区分掉帧是应用画得慢还是合成慢。前置知识是 Handler / Looper 的消息机制（可以先看[Handler 与 Looper 原理](/android/handler-looper/)）和 OpenGL ES 的基本概念。文中函数以 Android 13 的 AOSP 源码为例，其他版本在细节上可能有出入。
 
 ## 一、全貌：两路 VSync 驱动的上屏链路
 
@@ -58,11 +58,10 @@ void scheduleTraversals() {
         mChoreographer.postCallback(
                 Choreographer.CALLBACK_TRAVERSAL, mTraversalRunnable, null);
     }
-    if (!mUnbufferedInputDispatch) { ... }
 }
 ```
 
-这段代码里有两个要点。第一个是同步屏障：`postSyncBarrier` 插入的消息会让 MessageQueue 跳过所有同步消息，直到屏障被移除，而 VSync 到达后投递的 `doFrame` 消息是异步消息，所以它能排到队列里积压的普通消息之前执行，屏障的机制见[Handler 与 Looper 一文](/android/handler-looper/)。第二个是 `postCallback`：它不立即执行 runnable，只是入队，然后 Choreographer 调用 `scheduleVsync()` 向 SurfaceFlinger 的调度模块申请下一次 VSync。VSync 到来时，`FrameDisplayEventReceiver.onVsync` 把 `doFrame` 作为异步消息投递到主线程。`mTraversalRunnable` 对应的 `doTraversal()` 会先移除屏障，再进入 `performTraversals()`。
+这段代码里有两个要点。第一个是同步屏障：`postSyncBarrier` 插入的消息会让 MessageQueue 跳过所有同步消息，直到屏障被移除，而 VSync 到达后投递的 `doFrame` 消息是异步消息，所以它能排到队列里积压的普通消息之前执行，屏障的机制见[Handler 与 Looper 原理](/android/handler-looper/)。第二个是 `postCallback`：它不立即执行 runnable，只是入队，然后 Choreographer 调用 `scheduleVsync()` 向 SurfaceFlinger 的调度模块申请下一次 VSync。VSync 到来时，`FrameDisplayEventReceiver.onVsync` 把 `doFrame` 作为异步消息投递到主线程。`mTraversalRunnable` 对应的 `doTraversal()` 会先移除屏障，再进入 `performTraversals()`。
 
 Choreographer 对外暴露的几个方法，用法容易混：
 
@@ -81,16 +80,17 @@ Choreographer 对外暴露的几个方法，用法容易混：
 
 ```java
 // frameworks/base/core/java/android/view/Choreographer.java，Android 13，有删减
-private void doFrame(long frameTimeNanos, int frame,
+void doFrame(long frameTimeNanos, int frame,
         DisplayEventReceiver.VsyncEventData vsyncEventData) {
-    final long frameIntervalNanos = vsyncEventData.frameInterval[0].interval; // VSync 周期
+    final long frameIntervalNanos = vsyncEventData.frameInterval; // VSync 周期
     try {
+        FrameData frameData = new FrameData(frameTimeNanos, vsyncEventData);
         // 顺序固定：输入、动画、系统栏动画、遍历、提交
-        doCallbacks(Choreographer.CALLBACK_INPUT, frameTimeNanos, frameIntervalNanos);
-        doCallbacks(Choreographer.CALLBACK_ANIMATION, frameTimeNanos, frameIntervalNanos);
-        doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameTimeNanos, frameIntervalNanos);
-        doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameTimeNanos, frameIntervalNanos);
-        doCallbacks(Choreographer.CALLBACK_COMMIT, frameTimeNanos, frameIntervalNanos);
+        doCallbacks(Choreographer.CALLBACK_INPUT, frameData, frameIntervalNanos);
+        doCallbacks(Choreographer.CALLBACK_ANIMATION, frameData, frameIntervalNanos);
+        doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameData, frameIntervalNanos);
+        doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameData, frameIntervalNanos);
+        doCallbacks(Choreographer.CALLBACK_COMMIT, frameData, frameIntervalNanos);
     } finally {
         Trace.traceEnd(Trace.TRACE_TAG_VIEW);
     }
@@ -117,14 +117,15 @@ private void doFrame(long frameTimeNanos, int frame,
 
 ```java
 // frameworks/base/core/java/android/view/ThreadedRenderer.java，有删减
-void draw(View view, AttachInfo attachInfo, DrawCallbacks callbacks, FrameInfo frameInfo) {
-    attachInfo.mIgnoreDirtyState = true;
-    frameInfo.markDrawStart();
+void draw(View view, AttachInfo attachInfo, DrawCallbacks callbacks) {
+    attachInfo.mViewRootImpl.mViewFrameInfo.markDrawStart();
     updateRootDisplayList(view, callbacks);   // 触发 View 树重新录制 display list
-    attachInfo.mIgnoreDirtyState = false;
     // native 方法：把帧数据交给 RenderThread，同步 display list 并绘制
+    final FrameInfo frameInfo = attachInfo.mViewRootImpl.getUpdatedFrameInfo();
     int syncResult = syncAndDrawFrame(frameInfo);
-    if ((syncResult & SYNC_LOST_SURFACE) != 0) { ... }
+    if ((syncResult & SYNC_LOST_SURFACE_REWARD_IF_FOUND) != 0) {
+        // 省略：Surface 已丢失，记录日志并请求下一帧重新布局
+    }
 }
 ```
 
@@ -182,7 +183,9 @@ class FrameSurfaceView extends SurfaceView implements SurfaceHolder.Callback, Ru
         mRunning = false;
         synchronized (mLock) { }            // 等绘制线程退出临界区再返回
     }
-    // surfaceChanged 与另外两个 Callback 方法此处省略
+
+    @Override
+    public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) { }
 }
 ```
 
@@ -196,7 +199,7 @@ class FrameSurfaceView extends SurfaceView implements SurfaceHolder.Callback, Ru
 | `ANativeWindow_dequeueBuffer(window, &buf, &fenceFd)` | 取一个空闲缓冲区，没有空闲槽位时阻塞 | `fenceFd` 返回 release fence，由调用方负责关闭，-1 表示无需等待；返回 0 表示成功 |
 | `ANativeWindow_queueBuffer(window, buf, fenceFd)` | 交还缓冲区 | `fenceFd` 是 acquire fence，所有权转移给 window，调用方不能再关闭；CPU 直接写入时传 -1 |
 
-带 `fenceFd` 参数的版本从 NDK API 26 开始提供，声明在 `<system/window.h>` 中，包含 `<android/native_window.h>` 即可使用。对应的 C 代码如下，等待 fence 用的是 `poll`，因为 sync 文件描述符支持用 `poll` 等待信号。
+带 `fenceFd` 参数的这两个函数不属于公开的 NDK 接口：它们声明在 `<vndk/window.h>` 中（`<system/window.h>` 会包含它），供系统和厂商侧的 native 代码使用，公开的 NDK 头文件 `<android/native_window.h>` 里没有它们。对应的 C 代码如下，等待 fence 用的是 `poll`，因为 sync 文件描述符支持用 `poll` 等待信号。
 
 ```c
 #include <android/native_window.h>
@@ -218,15 +221,26 @@ static int fill_one_frame(ANativeWindow* window, uint32_t color) {
         poll(&pfd, 1, -1);
         close(fence_fd);
     }
-    // 3. CPU 写像素，按 stride 逐行填，stride 以像素为单位
-    uint32_t* pixels = (uint32_t*)buffer->bits;
+    // 3. ANativeWindowBuffer 本身不带 CPU 地址，先映射到进程地址空间，再按 stride 逐行填
+    AHardwareBuffer* hardwareBuffer = ANativeWindowBuffer_getHardwareBuffer(buffer);
+    void* vaddr = NULL;
+    if (AHardwareBuffer_lock(hardwareBuffer, AHARDWAREBUFFER_USAGE_CPU_WRITE_OFTEN,
+            -1, NULL, &vaddr) != 0) {
+        AHardwareBuffer_release(hardwareBuffer);
+        ANativeWindow_cancelBuffer(window, buffer, -1);   // 放弃这个缓冲区，槽位回到 FREE
+        return -1;
+    }
+    uint32_t* pixels = vaddr;
     for (int32_t y = 0; y < buffer->height; y++) {
         for (int32_t x = 0; x < buffer->width; x++) {
             pixels[y * buffer->stride + x] = color;
         }
     }
-    // 4. 交还缓冲区。CPU 已写完，acquire fence 传 -1，所有权交给 window
-    return ANativeWindow_queueBuffer(window, buffer, -1) == 0 ? 0 : -1;
+    // 4. 交还缓冲区。CPU 已同步写完，unlock 得到的 fence 通常是 -1，所有权交给 window
+    int acquire_fd = -1;
+    AHardwareBuffer_unlock(hardwareBuffer, &acquire_fd);
+    AHardwareBuffer_release(hardwareBuffer);
+    return ANativeWindow_queueBuffer(window, buffer, acquire_fd) == 0 ? 0 : -1;
 }
 ```
 
@@ -322,4 +336,4 @@ Perfetto（或旧设备上的 systrace）回答「每一帧的时间花在哪」
 - AOSP 源码：`frameworks/base/core/java/android/view/Choreographer.java`、`frameworks/base/core/java/android/view/ViewRootImpl.java`、`frameworks/base/libs/hwui/`（RenderThread 与 Skia 管线）、`frameworks/native/libs/gui/`（Surface 与 BufferQueue）、`frameworks/native/services/surfaceflinger/`、`hardware/interfaces/graphics/composer/`
 - Android 官方文档：Graphics architecture、Hardware Acceleration、Jank、ANativeWindow 的 NDK 参考文档
 - Perfetto 官方文档：Android Graphics tracing、Frame Timeline
-- 本系列其他文章：[Android BufferQueue 与 fence](/graphics/bufferqueue-fence/)、[Handler 与 Looper](/android/handler-looper/)；更多内容见[系列总览](/series/)与[图形分类](/categories/graphics/)
+- 本系列其他文章：[Android BufferQueue 与 fence](/graphics/bufferqueue-fence/)、[Handler 与 Looper 原理](/android/handler-looper/)；更多内容见[系列总览](/series/)与[图形分类](/categories/graphics/)

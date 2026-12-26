@@ -126,7 +126,7 @@ private:
 
 第一个问题，去掉移动构造函数上的 `noexcept`，把 `File` 放进 `std::vector` 再 `push_back`，扩容时会发生什么。答案是仍然调用移动构造，因为这个类删除了拷贝构造；换成一个拷贝和移动都有、移动又可能抛异常的类型，`vector` 才会在扩容时退回拷贝，依据是 `std::move_if_noexcept`。第二个问题，`File b = std::move(a);` 之后 `a.get()` 返回什么。在这个类里是 `nullptr`，因为移动构造显式把源对象的指针置空；但这是这个类的实现给出的保证，不是移动语义的通用规则。第三个问题，假如 `get()` 是虚函数并且在 `File` 的构造函数里被调用，派生类重写的版本会被调用吗。不会。
 
-资料：基础语法和标准库用法查《C++ Primer》；对象模型与接口设计看《Effective C++》；移动语义、智能指针和并发看《Effective Modern C++》，其中讲 `std::move`、智能指针，以及 `std::atomic` 与 `volatile` 如何分工的条款要精读；并发内存模型想学透再读《C++ Concurrency in Action》。站内入口是[《移动语义与右值引用》](/cpp/move-semantics/)和[《shared_ptr 原理与线程安全陷阱》](/cpp/cpp-shared-ptr/)；学 `memory_order` 时可以对照[《synchronized、volatile 与 Java 内存模型》](/android/java-concurrency-jmm/)。分类入口是 [C++ 专栏](/categories/cpp/)。
+资料：基础语法和标准库用法查《C++ Primer》；对象模型与接口设计看《Effective C++》；移动语义、智能指针和并发看《Effective Modern C++》，其中讲 `std::move`、智能指针，以及 `std::atomic` 与 `volatile` 如何分工的条款要精读；并发内存模型想学透再读《C++ Concurrency in Action》。站内入口是[《C++ 移动语义与 std::move》](/cpp/move-semantics/)和[《shared_ptr 原理与线程安全陷阱》](/cpp/cpp-shared-ptr/)；学 `memory_order` 时可以对照[《synchronized、volatile 与 Java 内存模型》](/android/java-concurrency-jmm/)。分类入口是 [C++ 专栏](/categories/cpp/)。
 
 ## 第二层：标准库与工程基础
 
@@ -164,7 +164,7 @@ add_executable(demo main.cpp)
 target_link_libraries(demo PRIVATE file_lib)
 ```
 
-`file_lib` 的头文件目录用了 `PUBLIC`，因为 `demo` 会包含它的头文件；`demo` 链接 `file_lib` 用 `PRIVATE`，因为没有别的目标再依赖 `demo`。检验方法是故意在 `main.cpp` 里越界访问一个 `vector` 元素，看 ASan 的报告能否指到出错的那一行；再删掉 `target_link_libraries` 那一行，看链接器报出的符号名能否和漏掉的库对上。
+`file_lib` 的头文件目录用了 `PUBLIC`，因为 `demo` 会包含它的头文件；`demo` 链接 `file_lib` 用 `PRIVATE`，因为没有别的目标再依赖 `demo`。检验方法是故意在 `main.cpp` 里越界访问一个 `vector` 元素，看 ASan 的报告能否指到出错的那一行；再删掉 `target_link_libraries` 那一行重新构建，`demo` 会因为拿不到随 `file_lib` 传递下来的头文件目录而编译失败，这正说明使用要求靠链接关系传播。想看链接器的报错，可以只给 `demo` 补一行 `target_include_directories(demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)` 再构建，这时报出的未定义符号名就能和漏掉的库对上。
 
 这一层的资料：《C++ Primer》里顺序容器、泛型算法和动态内存这几章；《Effective Modern C++》的智能指针条款；CMake 官方教程；Clang 文档里 sanitizer 的几页；想弄清可执行文件怎样变成进程里的代码和数据，读《程序员的自我修养》。站内入口是[《shared_ptr 原理与线程安全陷阱》](/cpp/cpp-shared-ptr/)。
 
@@ -194,7 +194,7 @@ ET 模式只在状态变化时通知一次，所以要把 fd 设成非阻塞，�
 
 检验分两步。第一步不看资料写一个 ET 模式的回显服务器，用 `strace -e trace=epoll_wait,read,write ./echo_server` 观察系统调用，确认一次 `epoll_wait` 返回后跟着多次 `read`，读到 `EAGAIN` 为止。第二步回答三个问题：epoll 的性能优势从哪里来，`MAP_PRIVATE` 的映射在写入之后发生什么，Binder 省掉的是哪一次拷贝。核对答案：红黑树只是内核管理被监听 fd 的结构，epoll 的性能差异主要来自接口，`select` 每次都要传入整个集合并线性扫描，epoll 把注册和等待分开，只返回就绪的 fd；`MAP_PRIVATE` 的写入不会影响其他进程和文件；Binder 省掉的是内核到接收方用户空间的那一次，因为接收方已经把内核里的接收缓冲区映射到了自己的地址空间。
 
-资料分三类。建立整体认识，读《深入理解计算机系统》里虚拟内存、系统级 I/O、异常控制流和并发编程这几部分，或者用《操作系统导论》（OSTEP）按主题过一遍。写代码时查《Linux/UNIX 系统编程手册》和《Unix 环境高级编程》。最常翻的其实是手册页，比如 `man 7 epoll`、`man 2 mmap`。站内文章按主线读：[《进程、线程与 IPC》](/os/process-vs-thread/) 是 IPC 主线的起点，[《epoll 原理与事件循环》](/os/epoll-eventloop/) 对应事件循环主线，[《select、poll、epoll 对比与资料导读》](/os/repost-demo/) 和[《从 epoll 到 io_uring》](/os/epoll-io-uring-guide/) 是转载的对比与导读。分类入口是 [操作系统专栏](/categories/os/)。
+资料分三类。建立整体认识，读《深入理解计算机系统》里虚拟内存、系统级 I/O、异常控制流和并发编程这几部分，或者用《操作系统导论》（OSTEP）按主题过一遍。写代码时查《Linux/UNIX 系统编程手册》和《Unix 环境高级编程》。最常翻的其实是手册页，比如 `man 7 epoll`、`man 2 mmap`。站内文章按主线读：[《进程、线程与 IPC》](/os/process-vs-thread/) 是 IPC 主线的起点，[《epoll 原理与事件循环》](/os/epoll-eventloop/) 对应事件循环主线，[《select、poll、epoll 对比与资料导读》](/os/repost-demo/) 和[《io_uring 与 epoll 对比导读》](/os/epoll-io-uring-guide/) 是转载的对比与导读。分类入口是 [操作系统专栏](/categories/os/)。
 
 ## 第四层：平台与领域
 
@@ -233,7 +233,7 @@ sequenceDiagram
 
 检验方法是写一个 `Worker` 类，把它的对象 `moveToThread` 到工作线程，在主线程 `emit` 一个连到它槽函数的信号，在槽函数里打印 `QThread::currentThread()` 和 `this->thread()`，确认两者相同，并且都不是主线程。再回答两个问题：为什么 QWidget 及其子类只能在主线程使用；`BlockingQueuedConnection` 在收发双方同线程时为什么会卡死。前一个问题在 Qt 文档 Threads and QObjects 里有说明，QWidget 及其子类不是可重入的；后一个问题的答案是，槽函数要等当前线程的事件循环来执行，而当前线程正阻塞着等它。
 
-资料以 Qt 官方文档为主，重点读 Signals and Slots、Threads and QObjects、The Event System、Paint System 四篇。站内入口是[《Qt 信号槽原理》](/qt/qt-signal-slot/)和[《Qt 线程亲和性》](/qt/qt-thread-affinity/)。分类入口是 [Qt 专栏](/categories/qt/)。
+资料以 Qt 官方文档为主，重点读 Signals and Slots、Threads and QObjects、The Event System、Paint System 四篇。站内入口是[《Qt 信号槽原理》](/qt/qt-signal-slot/)和[《Qt 线程亲和性与 moveToThread》](/qt/qt-thread-affinity/)。分类入口是 [Qt 专栏](/categories/qt/)。
 
 ### Android framework 与图形栈
 
@@ -247,7 +247,7 @@ sequenceDiagram
 | `queueBuffer` | 生产者 | 把写完的 buffer 交给消费者 | 生产者传给消费者，表示写入何时完成 |
 | `cancelBuffer` | 生产者 | 归还不打算提交的 buffer | 生产者传给 BufferQueue，表示自己何时不再访问这块 buffer |
 
-资料以 AOSP 源码和 Android 官方文档为主，读的时候按主线挑文件：事件循环主线读 `frameworks/base/core/java/android/os/` 下的 `Looper.java`、`MessageQueue.java` 和 `Handler.java`；IPC 主线读 `frameworks/native/libs/binder/`；像素上屏和缓冲区主线读 `frameworks/native/libs/gui/`（BufferQueue 与 `IGraphicBufferProducer.h`）和 `frameworks/native/services/surfaceflinger/`。站内入口按主线排列：[《Android Binder 一次拷贝原理》](/android/binder-one-copy/)、[《Handler、Looper 与 MessageQueue》](/android/handler-looper/)、[《Java 与 ART 的内存管理与 GC》](/android/java-memory-gc/)、[《Android 渲染上屏全链路》](/graphics/pixel-to-screen/)、[《Android BufferQueue 与 fence》](/graphics/bufferqueue-fence/)。分类入口是 [Android 专栏](/categories/android/) 和 [图形专栏](/categories/graphics/)。
+资料以 AOSP 源码和 Android 官方文档为主，读的时候按主线挑文件：事件循环主线读 `frameworks/base/core/java/android/os/` 下的 `Looper.java`、`MessageQueue.java` 和 `Handler.java`；IPC 主线读 `frameworks/native/libs/binder/`；像素上屏和缓冲区主线读 `frameworks/native/libs/gui/`（BufferQueue 与 `IGraphicBufferProducer.h`）和 `frameworks/native/services/surfaceflinger/`。站内入口按主线排列：[《Android Binder 一次拷贝原理》](/android/binder-one-copy/)、[《Handler 与 Looper 原理》](/android/handler-looper/)、[《Java 与 ART 的内存管理与 GC》](/android/java-memory-gc/)、[《Android 渲染上屏全链路》](/graphics/pixel-to-screen/)、[《Android BufferQueue 与 fence》](/graphics/bufferqueue-fence/)。分类入口是 [Android 专栏](/categories/android/) 和 [图形专栏](/categories/graphics/)。
 
 ### 音视频基础
 
@@ -321,7 +321,7 @@ stateDiagram-v2
 
 ### 面试题在这张地图上的位置
 
-面试题只是进入这张地图的入口之一。以题带学是效率最高的方式：先去牛客、力扣、掘金收集目标岗位的面经，列出高频问题；遇到不会的，再回到资料补洞，把答案写成一张“原子卡”，每张卡包含一句话结论、原理、代码或图示、追问链、易混对比、实战踩坑。面试的区分度不在“进程和线程的区别”这种第一问，而在第三、第四层追问：共享内存怎么同步，Binder 为什么一次拷贝，SurfaceFlinger 什么时候走 GPU 合成。这些问题恰好落在主线跨层的地方，所以准备面试和补基础做的是同一件事。卡片的结构和复习节奏写在[《我的面试复习流水线》](/notes/interview-review-system/)里，这里不展开。
+面试题只是进入这张地图的入口之一。以题带学是效率最高的方式：先去牛客、力扣、掘金收集目标岗位的面经，列出高频问题；遇到不会的，再回到资料补洞，把答案写成一张“原子卡”，每张卡包含一句话结论、原理、代码或图示、追问链、易混对比、实战踩坑。面试的区分度不在“进程和线程的区别”这种第一问，而在第三、第四层追问：共享内存怎么同步，Binder 为什么一次拷贝，SurfaceFlinger 什么时候走 GPU 合成。这些问题恰好落在主线跨层的地方，所以准备面试和补基础做的是同一件事。卡片的结构和复习节奏写在[《用原子卡搭建面试复习流水线》](/notes/interview-review-system/)里，这里不展开。
 
 ## 下一步读什么与参考资料
 

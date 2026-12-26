@@ -65,7 +65,7 @@ struct epoll_event {
 };
 ```
 
-`epoll_create1` 创建一个 epoll 实例，返回值是这个实例的 fd，之后两个函数都通过它操作。`flags` 只有两种取值：0，或者 `EPOLL_CLOEXEC`（exec 时自动关闭这个 fd，避免泄漏给子进程）。旧接口 `epoll_create(int size)` 的 size 参数自内核 2.6.9 起已被忽略，新代码不要再写。
+`epoll_create1` 创建一个 epoll 实例，返回值是这个实例的 fd，之后两个函数都通过它操作。`flags` 只有两种取值：0，或者 `EPOLL_CLOEXEC`（exec 时自动关闭这个 fd，避免泄漏给子进程）。旧接口 `epoll_create(int size)` 的 size 参数自内核 2.6.8 起已被忽略（但仍须大于 0），新代码不要再写。
 
 | errno | 含义 | 处理 |
 | --- | --- | --- |
@@ -268,14 +268,14 @@ int main(int argc, char **argv) {
 | --- | --- | --- |
 | `EPOLLIN` | 可读：有数据可读，或者对端关闭后 `read` 返回 0 | 最常用 |
 | `EPOLLOUT` | 可写：发送缓冲区有空间 | 空闲 socket 几乎总是可写，不要长期注册，见第 6 节 |
-| `EPOLLRDHUP` | 对端关闭连接，或关闭了写端（半关闭） | 内核 2.6.17 起，需要 `_GNU_SOURCE`；适合区分「对端发完数据了」和「对端出错」 |
+| `EPOLLRDHUP` | 对端关闭连接，或关闭了写端（半关闭） | 内核 2.6.17 起；适合区分「对端发完数据了」和「对端出错」 |
 | `EPOLLET` | 边缘触发模式 | 见第 4 节 |
 | `EPOLLONESHOT` | 一次性事件：上报一次后该 fd 被屏蔽，直到用 `EPOLL_CTL_MOD` 重新武装 | 见第 5 节 |
 | `EPOLLEXCLUSIVE` | 独占唤醒：多个 epoll 实例监视同一个 fd 时，只让其中一部分收到事件 | 内核 4.5 起，见第 5 节 |
 | `EPOLLERR` | fd 发生错误 | 不用注册也会上报 |
 | `EPOLLHUP` | 挂断 | 不用注册也会上报 |
 
-表中最后两行不需要注册。`epoll_wait` 对 `EPOLLERR` 和 `EPOLLHUP` 总是上报，注册时写不写都一样，所以处理函数里必须检查它们，否则一个已经出错的 fd 会反复出现在返回结果里。`EPOLLHUP` 对 TCP socket 的含义是对端关闭了它那一端，此时接收缓冲区里可能还有没读完的数据，所以 `EPOLLIN` 与 `EPOLLHUP` 同时上报时应先读数据，`read` 返回 0 才是真正的结束。
+表中最后两行不需要注册。`epoll_wait` 对 `EPOLLERR` 和 `EPOLLHUP` 总是上报，注册时写不写都一样，所以处理函数里必须检查它们，否则一个已经出错的 fd 会反复出现在返回结果里。对 TCP socket 来说，对端关闭了它那一端时不会上报 `EPOLLHUP`，而是在注册了 `EPOLLRDHUP` 的情况下连同 `EPOLLIN` 一起上报 `EPOLLRDHUP`；此时接收缓冲区里可能还有没读完的数据，所以应先读数据，`read` 返回 0 才是真正的结束。`EPOLLHUP` 表示连接在两个方向上都已关闭，例如连接被对端复位，或者本端也执行过 `shutdown`。
 
 `EPOLLRDHUP` 和「`EPOLLIN` 之后 `read` 返回 0」都能发现对端关闭，区别在时机：后者要等数据全部读完才出现，前者在对端调用 `close` 或 `shutdown` 的那一刻就上报，应用可以据此决定「读完剩余数据再关」还是「立刻关」。
 
@@ -392,7 +392,7 @@ sequenceDiagram
 
 还有一个常见误区：在别的线程里 `close` 一个正在被 `epoll_wait` 等待的 fd。`epoll_wait` 本身不会出错，但在它返回和你的处理函数执行之间，这个 fd 号可能已经被复用。关闭操作应当交给拥有这个 fd 的事件循环线程去做，方法就是上面的唤醒机制。
 
-**普通文件不能交给 epoll。** 对一个普通文件执行 `epoll_ctl(ADD)` 会返回 `EPERM`。原因不在权限，而是普通文件没有实现 poll 方法：它们任何时候都可读也可写，「就绪」这个概念对它们没有意义，内核也就不允许注册。文件读写应该交给线程池，或者 Linux 上的异步 I/O 接口（见站内的 [io_uring 导读](/os/epoll-io-uring-guide/)）。
+**普通文件不能交给 epoll。** 对一个普通文件执行 `epoll_ctl(ADD)` 会返回 `EPERM`。原因不在权限，而是普通文件没有实现 poll 方法：它们任何时候都可读也可写，「就绪」这个概念对它们没有意义，内核也就不允许注册。文件读写应该交给线程池，或者 Linux 上的异步 I/O 接口（见站内的 [io_uring 与 epoll 对比导读](/os/epoll-io-uring-guide/)）。
 
 **不要长期注册 `EPOLLOUT`。** TCP socket 在发送缓冲区没写满时一直处于可写状态，LT 模式下长期注册 `EPOLLOUT` 会让 `epoll_wait` 不停地返回可写事件，循环空转。正确做法是默认只注册 `EPOLLIN`，有待发数据且 `write` 返回 `EAGAIN` 时，用 `EPOLL_CTL_MOD` 加上 `EPOLLOUT`，写完后再去掉。
 
@@ -452,9 +452,9 @@ flowchart TD
     I -->|是| J["exec 返回"]
 {% endmermaid %}
 
-三种事件来源在图里各占一条路径。`QSocketNotifier` 对应一个 fd 加一种事件类型（读、写、异常），它把 fd 登记到分发器，fd 就绪时发出 `activated` 信号，这是 Qt 对「fd 活动」的封装。`QTimer` 的定时任务保存在每个线程自己的定时器列表里，由分发器计算出最早到期时间交给 `poll` 当超时，内核里并没有为每个 `QTimer` 建一个定时器。`QCoreApplication::postEvent` 把事件放进目标对象所在线程的队列，并由 `processEvents` 在每一轮开头派发；跨线程的信号槽连接（`Qt::QueuedConnection`）走的就是这条路，接收对象的槽函数在它自己的线程里执行，线程亲和性的规则见站内的 [Qt 对象与线程亲和性](/qt/qt-thread-affinity/)。三种来源都靠同一个 `poll()` 等待，并由内部的一个唤醒 fd 负责在有新投递事件时叫醒它，这与第 6 节用 `eventfd` 做的事完全一样。
+三种事件来源在图里各占一条路径。`QSocketNotifier` 对应一个 fd 加一种事件类型（读、写、异常），它把 fd 登记到分发器，fd 就绪时发出 `activated` 信号，这是 Qt 对「fd 活动」的封装。`QTimer` 的定时任务保存在每个线程自己的定时器列表里，由分发器计算出最早到期时间交给 `poll` 当超时，内核里并没有为每个 `QTimer` 建一个定时器。`QCoreApplication::postEvent` 把事件放进目标对象所在线程的队列，并由 `processEvents` 在每一轮开头派发；跨线程的信号槽连接（`Qt::QueuedConnection`）走的就是这条路，接收对象的槽函数在它自己的线程里执行，线程亲和性的规则见站内的 [Qt 线程亲和性与 moveToThread](/qt/qt-thread-affinity/)。三种来源都靠同一个 `poll()` 等待，并由内部的一个唤醒 fd 负责在有新投递事件时叫醒它，这与第 6 节用 `eventfd` 做的事完全一样。
 
-关于 Qt 还要说明两点，避免和 epoll 混为一谈。第一，Qt 的事件分发器是可以替换的，`QAbstractEventDispatcher` 是抽象基类，Linux 上如果程序运行在 GLib 主循环之上，等待 fd 的可能是 GLib 自己的循环；但无论哪一种，Qt 自己的 Unix 分发器用的都是 `poll()`。第二，其他平台的 Qt 分发器同样不使用 epoll：macOS 上基于 kqueue，Windows 上基于消息队列的 `MsgWaitForMultipleObjectsEx`。select、poll 与 epoll 的对照可以参阅站内的 [select、poll、epoll 对比与资料导读](/os/repost-demo/)，跨线程信号槽的投递过程见 [Qt 信号槽原理](/qt/qt-signal-slot/)。Android 的 `Looper` 则是同一模型在另一个平台的实现，见 [Handler 与 Looper](/android/handler-looper/)。
+关于 Qt 还要说明两点，避免和 epoll 混为一谈。第一，Qt 的事件分发器是可以替换的，`QAbstractEventDispatcher` 是抽象基类，Linux 上如果程序运行在 GLib 主循环之上，等待 fd 的可能是 GLib 自己的循环；但无论哪一种，Qt 自己的 Unix 分发器用的都是 `poll()`。第二，其他平台的 Qt 分发器同样不使用 epoll：macOS 上基于 kqueue，Windows 上基于消息队列的 `MsgWaitForMultipleObjectsEx`。select、poll 与 epoll 的对照可以参阅站内的 [select、poll、epoll 对比与资料导读](/os/repost-demo/)，跨线程信号槽的投递过程见 [Qt 信号槽原理](/qt/qt-signal-slot/)。Android 的 `Looper` 则是同一模型在另一个平台的实现，见 [Handler 与 Looper 原理](/android/handler-looper/)。
 
 ## 8. 学习路径、难点与排查
 
@@ -517,4 +517,4 @@ flowchart TD
 - [Qt 文档：The Event System](https://doc.qt.io/qt-6/events.html)、[QEventLoop](https://doc.qt.io/qt-6/qeventloop.html)、[QSocketNotifier](https://doc.qt.io/qt-6/qsocketnotifier.html)
 - Qt 源码 `qtbase/src/corelib/kernel/qeventdispatcher_unix.cpp`
 - Douglas C. Schmidt 等，《Pattern-Oriented Software Architecture Volume 2》中的 Reactor 模式
-- [Android `Looper` 官方文档](https://developer.android.com/reference/android/os/Looper)：同一模型在 Android 上的实现，站内解读见 [Handler 与 Looper](/android/handler-looper/)
+- [Android `Looper` 官方文档](https://developer.android.com/reference/android/os/Looper)：同一模型在 Android 上的实现，站内解读见 [Handler 与 Looper 原理](/android/handler-looper/)

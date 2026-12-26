@@ -269,7 +269,7 @@ sequenceDiagram
     V-->>M: 标记重绘，后续在主线程完成布局与绘制
 {% endmermaid %}
 
-这段代码没有显式的锁，可见性却有保证：`Handler.post()` 最终进入 `MessageQueue.enqueueMessage()`，它和取消息的 `next()` 都在 `synchronized (this)` 里操作队列，主线程取到消息时，`post()` 之前写的数据已经可见。`View.post()`、`Activity.runOnUiThread()` 和 Kotlin 协程的 `Dispatchers.Main` 都建立在同一个机制上。消息循环的细节见 [Handler、Looper 与 MessageQueue](/android/handler-looper/)；Qt 的 QWidget 同样只能在 GUI 线程访问，见 [Qt 线程亲和性](/qt/qt-thread-affinity/)。
+这段代码没有显式的锁，可见性却有保证：`Handler.post()` 最终进入 `MessageQueue.enqueueMessage()`，它和取消息的 `next()` 都在 `synchronized (this)` 里操作队列，主线程取到消息时，`post()` 之前写的数据已经可见。`View.post()`、`Activity.runOnUiThread()` 和 Kotlin 协程的 `Dispatchers.Main` 都建立在同一个机制上。消息循环的细节见 [Handler 与 Looper 原理](/android/handler-looper/)；Qt 的 QWidget 同样只能在 GUI 线程访问，见 [Qt 线程亲和性与 moveToThread](/qt/qt-thread-affinity/)。
 
 ## 8. 常见错误与排查
 

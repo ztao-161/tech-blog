@@ -172,6 +172,7 @@ Java_com_example_Native_sumIds(JNIEnv* env, jobject, jobjectArray items) {
         jobject item = env->GetObjectArrayElement(items, i); // 每轮新增一个局部引用
         sum += env->CallIntMethod(item, getId);
         env->DeleteLocalRef(item);                           // 当轮释放，不等到方法返回
+        if (env->ExceptionCheck()) return -1;                // getId() 抛出异常时立即返回，异常交给 Java 层
     }
     env->DeleteLocalRef(cls);
     return sum;
@@ -204,7 +205,7 @@ Java 的泄漏和 C++ 的定义正好相反。C++ 的泄漏是内存块已分配
 | 长时间运行后出现 `Too many open files` | 流、cursor、socket 只靠 `finalize()` 关闭 | 多次执行 `adb shell ls /proc/<pid>/fd` 统计条目数是否持续增长；StrictMode 的 `detectLeakedClosableObjects` | `try-with-resources`，Kotlin 用 `use` |
 | JNI 处理大数组后进程中止，日志含 `local reference table overflow` | 循环内创建的局部引用没有释放 | 开启 CheckJNI（`adb shell setprop debug.checkjni 1`）复现 | `DeleteLocalRef`，或 `PushLocalFrame` / `PopLocalFrame` |
 
-Handler 这一条能跨过 `onDestroy`，是因为消息在到达时间之前一直被 `MessageQueue` 持有，消息队列的细节见 [Handler、Looper 与 MessageQueue](/android/handler-looper/)。
+Handler 这一条能跨过 `onDestroy`，是因为消息在到达时间之前一直被 `MessageQueue` 持有，消息队列的细节见 [Handler 与 Looper 原理](/android/handler-looper/)。
 
 LeakCanary 把第 3 节的弱引用机制用在生命周期上。它通过生命周期回调监听 Activity、Fragment、Fragment 的 View 和 ViewModel，对象销毁后交给 `ObjectWatcher`，后者为每个对象创建一个带 `ReferenceQueue` 的弱引用。等待一段时间（文档给出的默认值是 5 秒）并触发一次 GC 之后，弱引用还没有被清除，这个对象就被判定为「已销毁但仍被持有」（retained）。保留对象的数量达到阈值时，LeakCanary 把 Java 堆转储成 `.hprof` 文件，再用自带的 Shark 解析堆转储，找到这些对象，算出阻止它们被回收的引用链，也就是泄漏报告里的 leak trace。
 

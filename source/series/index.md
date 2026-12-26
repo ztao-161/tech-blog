@@ -13,7 +13,7 @@ comments: false
 - 内容：内存模型、RAII、智能指针、移动语义、对象模型、STL、原子操作与 memory_order、现代 C++ 特性。
 - 已发布：
   - [shared_ptr 原理与线程安全陷阱](/cpp/cpp-shared-ptr/)
-  - [移动语义与右值引用：std::move 到底移动了什么](/cpp/move-semantics/)
+  - [C++ 移动语义与 std::move](/cpp/move-semantics/)
 
 ## 二、操作系统与并发
 
@@ -29,7 +29,7 @@ comments: false
 - 内容：元对象系统与 moc、信号槽原理与连接类型、事件循环、线程亲和性、QWidget 绘制链、QML Scene Graph、模型视图。
 - 已发布：
   - [Qt 信号槽原理](/qt/qt-signal-slot/)
-  - [Qt 线程亲和性：moveToThread 后槽函数到底在哪个线程执行](/qt/qt-thread-affinity/)
+  - [Qt 线程亲和性与 moveToThread](/qt/qt-thread-affinity/)
 
 ## 四、Android 框架与图形
 
@@ -37,7 +37,7 @@ comments: false
 - 内容：Binder/AIDL、Looper/Handler、View 绘制三阶段、WindowManager、SurfaceFlinger、HWC、Choreographer、BufferQueue、VSync。
 - 已发布：
   - [Android Binder 一次拷贝原理](/android/binder-one-copy/)
-  - [Handler、Looper 与 MessageQueue：Android 主线程消息循环全链路](/android/handler-looper/)
+  - [Handler 与 Looper 原理](/android/handler-looper/)
   - [Android 渲染上屏全链路](/graphics/pixel-to-screen/)
   - [Android BufferQueue 与 fence](/graphics/bufferqueue-fence/)
 
@@ -45,10 +45,10 @@ comments: false
 
 - **分类入口**：[经验随笔](/categories/notes/) —— 学习方法、知识地图、职业思考。
   - [C++ 工程师知识地图与学习路径](/notes/knowledge-map/)
-  - [我的面试复习流水线：把八股文拆成可追问的原子卡](/notes/interview-review-system/)
+  - [用原子卡搭建面试复习流水线](/notes/interview-review-system/)
 - **精选导读**（归入「操作系统」分类）：转载与导读的外部好文章，统一标注作者与原文链接。
   - [select、poll、epoll 对比与资料导读](/os/repost-demo/)
-  - [从 epoll 到 io_uring：Linux 异步 IO 接口演进导读](/os/epoll-io-uring-guide/)
+  - [io_uring 与 epoll 对比导读](/os/epoll-io-uring-guide/)
 
 ## 六、Java：从 C++ 视角理解
 

@@ -151,20 +151,28 @@ public abstract static class Stub extends android.os.Binder implements ICalc {
 
     @Override
     public boolean onTransact(int code, android.os.Parcel data,
-                              android.os.Parcel reply, int flags) {
+                              android.os.Parcel reply, int flags)
+            throws android.os.RemoteException {
+        java.lang.String descriptor = DESCRIPTOR;
+        if (code >= android.os.IBinder.FIRST_CALL_TRANSACTION
+                && code <= android.os.IBinder.LAST_CALL_TRANSACTION) {
+            data.enforceInterface(descriptor);       // 与 Proxy 写入的描述符比对
+        }
         switch (code) {
             case TRANSACTION_add: {
-                data.enforceInterface(DESCRIPTOR);       // 与 Proxy 写入的描述符比对
-                int _arg0 = data.readInt32();
-                int _arg1 = data.readInt32();
+                int _arg0;
+                _arg0 = data.readInt();
+                int _arg1;
+                _arg1 = data.readInt();
                 int _result = this.add(_arg0, _arg1);     // 调到服务端的实现
                 reply.writeNoException();
-                reply.writeInt32(_result);
-                return true;
+                reply.writeInt(_result);
+                break;
             }
             default:
                 return super.onTransact(code, data, reply, flags);
         }
+        return true;
     }
 }
 ```
@@ -181,22 +189,20 @@ private static class Proxy implements ICalc {
     public int add(int a, int b) throws android.os.RemoteException {
         android.os.Parcel _data = android.os.Parcel.obtain();
         android.os.Parcel _reply = android.os.Parcel.obtain();
+        int _result;
         try {
             _data.writeInterfaceToken(DESCRIPTOR);
-            _data.writeInt32(a);
-            _data.writeInt32(b);
-            // 第四个参数 0 表示同步事务；oneway 方法在这里传 FLAG_ONEWAY
+            _data.writeInt(a);
+            _data.writeInt(b);
+            // 第四个参数 0 表示同步事务；oneway 方法在这里传 FLAG_ONEWAY，且不传 reply
             boolean _status = mRemote.transact(Stub.TRANSACTION_add, _data, _reply, 0);
-            if (!_status) {
-                throw new android.os.RemoteException(
-                        "Method add is unimplemented.");
-            }
             _reply.readException();
-            return _reply.readInt32();
+            _result = _reply.readInt();
         } finally {
-            _data.recycle();
             _reply.recycle();
+            _data.recycle();
         }
+        return _result;
     }
 }
 ```
@@ -206,30 +212,41 @@ private static class Proxy implements ICalc {
 | Proxy 里的动作 | Stub 里的对应位置 |
 | --- | --- |
 | `mRemote.transact(Stub.TRANSACTION_add, _data, _reply, 0)` | `onTransact` 进入 `case TRANSACTION_add` |
-| `_data.writeInterfaceToken(DESCRIPTOR)` | `data.enforceInterface(DESCRIPTOR)` 校验接口描述符一致 |
-| 按顺序 `writeInt32(a)`、`writeInt32(b)` | 按相同顺序 `readInt32()` |
-| `_reply.readException()`、`readInt32()` | `reply.writeNoException()`、`writeInt32(_result)` |
+| `_data.writeInterfaceToken(DESCRIPTOR)` | `data.enforceInterface(descriptor)` 校验接口描述符一致 |
+| 按顺序 `writeInt(a)`、`writeInt(b)` | 按相同顺序 `readInt()` |
+| `_reply.readException()`、`readInt()` | `reply.writeNoException()`、`writeInt(_result)` |
 | flags 传 `FLAG_ONEWAY` | 驱动按异步事务处理，`reply` 为 null |
 
 方法编号从 `FIRST_CALL_TRANSACTION`（值为 1）起按 AIDL 中的声明顺序递增。接口发布之后再新增方法要加在末尾，插在中间会让新旧版本的编号错位。
 
 ## Native 侧：几个必须认识的类和函数
 
-Java 层的 `transact` 最终都落到 libbinder，系统服务和 Native 守护进程更是直接使用它。下面的示例基于 Android 13 的源码，依赖 AOSP 内部的 libbinder（不是 NDK），接口定义沿用上一节的 `ICalc.aidl`，由 AIDL 编译器生成 C++ 的 `BnCalcService` 和 `BpCalcService`。
+Java 层的 `transact` 最终都落到 libbinder，系统服务和 Native 守护进程更是直接使用它。下面的示例基于 Android 13 的源码，依赖 AOSP 内部的 libbinder（不是 NDK），接口定义沿用上一节的 `ICalc.aidl`，由 AIDL 编译器生成 C++ 的 `BnCalc` 和 `BpCalc`，放在与包名对应的命名空间 `com::example::calc` 中。
 
 ```cpp
 #include <binder/IPCThreadState.h>
 #include <binder/ProcessState.h>
 #include <binder/IServiceManager.h>
+#include <com/example/calc/ICalc.h>    // AIDL 为 ICalc.aidl 生成的头文件
 
 using namespace android;
+using namespace com::example::calc;
 
-// 服务端：继承 AIDL 生成的 BnCalcService，它本身就是 BBinder 的子类
-class CalcService : public BnCalcService {
+// 服务端：继承 AIDL 生成的 BnCalc，它本身就是 BBinder 的子类
+class CalcService : public BnCalc {
 public:
     // 方法运行在 Binder 线程上，不要在里面做长时间阻塞操作
     binder::Status add(int32_t a, int32_t b, int32_t* result) override {
         *result = a + b;
+        return binder::Status::ok();
+    }
+
+    // 接口里的其余方法也必须全部实现，否则类仍是抽象类，无法 new 出来
+    binder::Status registerListener(const sp<ICallback>& cb) override {
+        return binder::Status::ok();
+    }
+
+    binder::Status log(const String16& msg) override {
         return binder::Status::ok();
     }
 };
@@ -261,8 +278,8 @@ sp<IServiceManager> sm = defaultServiceManager();
 // 没有注册时立即返回 nullptr，适合先判断再用
 sp<IBinder> binder = sm->checkService(String16("calc"));
 if (binder == nullptr) return 1;
-// interface_cast 得到的是 BpCalcService，方法内部调用 transact
-sp<ICalcService> svc = interface_cast<ICalcService>(binder);
+// interface_cast 得到的是 BpCalc，方法内部调用 transact
+sp<ICalc> svc = interface_cast<ICalc>(binder);
 int32_t sum = 0;
 binder::Status st = svc->add(1, 2, &sum);   // 同步调用，返回前服务端已执行完
 ```
@@ -357,4 +374,4 @@ public int readConfig(String name) {
 - AOSP 源码：`frameworks/native/libs/binder/`（`IPCThreadState.cpp`、`ProcessState.cpp`、`IServiceManager.cpp`），`frameworks/base/core/jni/android_util_Binder.cpp`
 - Linux 内核：`drivers/android/binder.c`、`drivers/android/binder_alloc.c`
 - Android 官方文档：Bound services、Interface definition language (AIDL)、Overview of the Android Binder
-- 延伸阅读：《Android 进阶之光》Binder 章节；本站[《Android 渲染上屏全链路》](/graphics/pixel-to-screen/)中 BufferQueue 与 Binder 的协作；切回主线程的处理方式见[《Handler 与 Looper》](/android/handler-looper/)
+- 延伸阅读：《Android 进阶之光》Binder 章节；本站[《Android 渲染上屏全链路》](/graphics/pixel-to-screen/)中 BufferQueue 与 Binder 的协作；切回主线程的处理方式见[《Handler 与 Looper 原理》](/android/handler-looper/)

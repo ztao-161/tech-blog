@@ -79,7 +79,7 @@ flowchart TD
 
 - epoll 一定比 poll 快吗？不一定。只有少量 fd 且大部分活跃时，两者差距很小；fd 多而活跃比例低时，epoll 的优势才明显。
 - 边缘触发比水平触发好吗？边缘触发减少了重复上报，但要求非阻塞 fd 加循环读到 `EAGAIN`，写错就会漏数据。没有实测表明水平触发成为瓶颈之前，用默认的水平触发。
-- io_uring 会取代 epoll 吗？两者的模型不同：epoll 只负责「通知就绪」，读写仍是同步调用；io_uring 把读写请求本身也异步化，还能覆盖普通文件。新项目可以评估 io_uring，但 epoll 在未来很长时间里仍然是理解 Linux 事件循环的基础，站内的 [io_uring 导读](/os/epoll-io-uring-guide/) 可以作为延伸阅读。
+- io_uring 会取代 epoll 吗？两者的模型不同：epoll 只负责「通知就绪」，读写仍是同步调用；io_uring 把读写请求本身也异步化，还能覆盖普通文件。新项目可以评估 io_uring，但 epoll 在未来很长时间里仍然是理解 Linux 事件循环的基础，站内的 [io_uring 与 epoll 对比导读](/os/epoll-io-uring-guide/) 可以作为延伸阅读。
 
 ## 4. 导读清单
 

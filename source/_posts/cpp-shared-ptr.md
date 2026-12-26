@@ -653,7 +653,7 @@ GDB 适合看引用计数。以 libstdc++ 为例，`shared_ptr` 内部有 `_M_pt
 
 ### 下一步读什么
 
-- [《移动语义与右值引用：std::move 到底移动了什么》](/cpp/move-semantics/)：理解按值传递和 `std::move` 的关系。
+- [《C++ 移动语义与 std::move》](/cpp/move-semantics/)：理解按值传递和 `std::move` 的关系。
 - [进程、线程与 IPC](/os/process-vs-thread/)：补齐线程并发的基础概念。
 - [C++ 分类](/categories/cpp/)：查看本站其他 C++ 文章。
 
