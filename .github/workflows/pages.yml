@@ -24,11 +24,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
+      # 旧版 npm（10.8.2）执行 npm ci 时可能不报错也不安装，所以安装后必须确认 hexo 命令确实存在
       - name: Install dependencies
-        run: npm ci || npm install
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          test -x node_modules/.bin/hexo || { echo "::error::依赖安装失败：node_modules/.bin/hexo 不存在"; exit 1; }
 
       - name: Build
         run: npx hexo clean && npx hexo generate
