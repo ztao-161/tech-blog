@@ -27,10 +27,19 @@ jobs:
           node-version: 22
           cache: npm
 
-      # 旧版 npm（10.8.2）执行 npm ci 时可能不报错也不安装，所以安装后必须确认 hexo 命令确实存在
+      # GitHub 构建环境里的 npm 可能因自身缺陷（Exit handler never called）在安装时崩溃且不一定返回失败，
+      # 所以以「hexo 命令是否存在」为准：没装上就改用 pnpm 安装，并打印 npm 的调试日志便于排查。
       - name: Install dependencies
         run: |
-          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund || true
+          if [ ! -x node_modules/.bin/hexo ]; then
+            echo "::warning::npm 安装未完成，改用 pnpm 安装"
+            echo "--- npm 调试日志（末尾 40 行）---"
+            tail -n 40 "$(ls -t /home/runner/.npm/_logs/*-debug-0.log | head -1)" || true
+            rm -rf node_modules
+            corepack enable pnpm
+            pnpm install
+          fi
           test -x node_modules/.bin/hexo || { echo "::error::依赖安装失败：node_modules/.bin/hexo 不存在"; exit 1; }
 
       - name: Build
